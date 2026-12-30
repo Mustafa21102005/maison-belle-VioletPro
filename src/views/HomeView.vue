@@ -11,7 +11,9 @@ import {
 } from "@/components/ui/card";
 import { whatsappLink } from "@/data/contact";
 import { packages } from "@/data/packages";
-import { services } from "@/data/services";
+import { computed, onMounted, ref } from "vue";
+import { getServices } from "@/api/services";
+import type { Service } from "@/types/service";
 
 // a list of short texts taken from the brief
 const advantages = [
@@ -23,8 +25,23 @@ const advantages = [
   "Appointment-based scheduling to reduce waiting",
 ];
 
-// pick three services to show: ids 1, 3 and 5
-const featured = services.filter((service) => [1, 3, 5].includes(service.id));
+const services = ref<Service[]>([]); // empty until the API answers
+
+// computed recalculates by itself when services changes
+const featured = computed(
+  () =>
+    ["hair", "nails", "skincare"] // one service from each of these
+      .map((slug) => services.value.find((s) => s.category.slug === slug))
+      .filter((s): s is Service => !!s), // drop any that weren't found
+);
+
+onMounted(async () => {
+  try {
+    services.value = await getServices();
+  } catch {
+    services.value = []; // on failure, show no cards
+  }
+});
 </script>
 
 <template>
