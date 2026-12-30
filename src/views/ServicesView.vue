@@ -1,14 +1,51 @@
 <script setup lang="ts">
 import ServiceCard from "@/components/ServiceCard.vue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { categories, services } from "@/data/services";
+import { onMounted, ref } from "vue";
+import { getCategories, getServices } from "@/api/services";
+import type { Category, Service } from "@/types/service";
+
+const services = ref<Service[]>([]); // starts as an empty list
+const loading = ref(true); // true while waiting
+const error = ref(""); // message if it fails
+
+const categories = ref<Category[]>([]); // filled by the API
+
+onMounted(async () => {
+  try {
+    // Promise.all runs both requests together and waits for both
+    const [categoryList, serviceList] = await Promise.all([
+      getCategories(),
+      getServices(),
+    ]);
+    categories.value = categoryList;
+    services.value = serviceList;
+  } catch {
+    error.value = "Could not load services. Please try again.";
+  } finally {
+    loading.value = false;
+  }
+});
 </script>
 
 <template>
   <main class="mx-auto max-w-5xl p-6">
     <h1 class="mb-6 font-heading text-4xl">Our Services</h1>
 
-    <Tabs default-value="hair">
+    <div
+      v-if="loading"
+      role="status"
+      class="flex flex-col items-center justify-center gap-3 py-20"
+    >
+      <div
+        class="size-12 animate-spin rounded-full border-4 border-border border-t-gold"
+      ></div>
+      <p class="text-muted-foreground">Loading services...</p>
+    </div>
+
+    <p v-else-if="error" role="alert" class="text-destructive">{{ error }}</p>
+
+    <Tabs v-else default-value="hair">
       <!-- h-auto and flex-wrap let the tabs use two lines on phones -->
       <TabsList class="h-auto flex-wrap">
         <!-- slug identifies the tab, name is what visitors read -->
